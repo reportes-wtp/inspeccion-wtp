@@ -108,7 +108,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.16.1 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.16.2 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -281,14 +281,17 @@ function eqInfo(){
   $('eqinfo').textContent=r?('✓ '+r[0]+(r[2]&&!/^(-|N\/?A)$/.test(r[2])?' · Placa '+r[2]:'')+(r[3]&&!/^(-|N\/?A)$/.test(r[3])?' · Serie '+r[3]:'')):(b?'Código no está en el master (se guardará igual).':(($('equipo').value?master.filter(x=>x[0]===$('equipo').value).length+' equipos de este tipo. ':'')+'Elige el equipo y luego el N° de bien, o escribe el código directo.'));
 }
 $('equipo').addEventListener('change',()=>{const r=master.find(x=>x[1]===U($('bien').value));if(r&&r[0]!==$('equipo').value)$('bien').value='';fillBienes();aplicarPlantilla();izMarcaUI()});
+let bienForzado='';$('bien').addEventListener('change',()=>{const b=U($('bien').value);if(b.length>=5&&b!==bienForzado&&!master.find(x=>x[1]===b)){bienForzado=b;syncMaster(true).then(()=>{if(master.find(x=>x[1]===b)){fillMarca();eqInfo()}})}});
 $('bien').addEventListener('input',()=>{const r=master.find(x=>x[1]===U($('bien').value));if(r&&$('equipo').value!==r[0]){$('equipo').value=r[0];fillBienes();aplicarPlantilla();izMarcaUI()}fillMarca();eqInfo()});
-async function syncMaster(){
+const hoyL=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+async function syncMaster(force){
   if(!navigator.onLine)return;
+  if(!force&&store.get('masterDia')===hoyL()&&store.get('master'))return;
   try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'master'})});const j=await r.json();
     if(j&&j.ok&&Array.isArray(j.rows)&&j.rows.length>20){
       const v=(o,k)=>{if(Array.isArray(o))return o[k];const ks=Object.keys(o);const want=[['EQUIPO'],['N° BIEN','N°BIEN','N BIEN','BIEN'],['PLACA'],['SERIE','N° SERIE','NRO SERIE','NUMERO DE SERIE','N° DE SERIE'],['MARCA','MARCA EQUIPO','MARCA CAMION','MARCA CAMIÓN'],['MODELO','MODELO EQUIPO','MODELO CAMION','MODELO CAMIÓN'],['MARCA PLUMA','PLUMA MARCA','MARCA DE PLUMA'],['MODELO PLUMA','PLUMA MODELO','MODELO DE PLUMA']][k];const f=ks.find(x=>want.includes(x.trim().toUpperCase()));return f?o[f]:''};
       const m=j.rows.map(x=>[0,1,2,3,4,5,6,7].map(k=>U(String(v(x,k)||'')))).filter(x=>x[0]&&x[1]&&x[0]!=='UNDEFINED');
-      if(m.length>20){master=m;store.set('master',JSON.stringify(master));fillEquipos();fillBienes()}}}catch(e){}
+      if(m.length>20){master=m;store.set('master',JSON.stringify(master));store.set('masterDia',hoyL());fillEquipos();fillBienes()}}}catch(e){}
 }
 
 // ---------- trabajo realizado ----------
