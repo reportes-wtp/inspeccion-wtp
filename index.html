@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.18.0 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.18.1 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -331,8 +331,8 @@ async function syncMaster(force){
   if(!force&&store.get('masterDia')===hoyL()&&store.get('master'))return;
   try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify({accion:'master'})});const j=await r.json();
     if(j&&j.ok&&Array.isArray(j.rows)&&j.rows.length>20){
-      const v=(o,k)=>{if(Array.isArray(o))return o[k];const ks=Object.keys(o);const want=[['EQUIPO'],['N° BIEN','N°BIEN','N BIEN','BIEN'],['PLACA'],['SERIE','N° SERIE','NRO SERIE','NUMERO DE SERIE','N° DE SERIE'],['MARCA','MARCA EQUIPO','MARCA CAMION','MARCA CAMIÓN'],['MODELO','MODELO EQUIPO','MODELO CAMION','MODELO CAMIÓN'],['MARCA PLUMA','PLUMA MARCA','MARCA DE PLUMA'],['MODELO PLUMA','PLUMA MODELO','MODELO DE PLUMA']][k];const f=ks.find(x=>want.includes(x.trim().toUpperCase()));return f?o[f]:''};
-      const m=j.rows.map(x=>[0,1,2,3,4,5,6,7].map(k=>U(String(v(x,k)||'')))).filter(x=>x[0]&&x[1]&&x[0]!=='UNDEFINED');
+      const v=(o,k)=>{if(Array.isArray(o))return o[k];const ks=Object.keys(o);const want=[['EQUIPO'],['N° BIEN','N°BIEN','N BIEN','BIEN'],['PLACA'],['SERIE','N° SERIE','NRO SERIE','NUMERO DE SERIE','N° DE SERIE'],['MARCA','MARCA EQUIPO','MARCA CAMION','MARCA CAMIÓN'],['MODELO','MODELO EQUIPO','MODELO CAMION','MODELO CAMIÓN'],['MARCA PLUMA','PLUMA MARCA','MARCA DE PLUMA'],['MODELO PLUMA','PLUMA MODELO','MODELO DE PLUMA'],['PROVEEDOR','PROVEEDOR EQUIPO','EMPRESA PROVEEDORA'],['AÑO','ANO','AÑO FABRICACION','AÑO DE FABRICACION','AÑO DE FABRICACIÓN']][k];const f=ks.find(x=>want.includes(x.trim().toUpperCase()));return f?o[f]:''};
+      const m=j.rows.map(x=>[0,1,2,3,4,5,6,7,8,9].map(k=>U(String(v(x,k)||'')))).filter(x=>x[0]&&x[1]&&x[0]!=='UNDEFINED');
       if(m.length>20){master=m;store.set('master',JSON.stringify(master));store.set('masterDia',hoyL());fillEquipos();fillBienes()}}}catch(e){}
 }
 
@@ -417,7 +417,8 @@ function ckAuto(){if(ckT())ckXRender();if(ckv._f&&ckv._a===false)return;const g=
 function ckUpd(){$('ckCard').hidden=!ckApplies()}
 // campos propios de cada formato (solo se muestran los que tiene la hoja oficial)
 const SN=['SI','NO'],SNA=['SI','NO','N/A'],SNNA=['SI','NO','NO APLICA'];
-const ckM=()=>CKM[U($('bien').value)]||[];
+const ckM=()=>{const b=U($('bien').value),r=master.find(x=>x[1]===b)||[],c=CKM[b]||[];return[c[0],c[1],c[2],ok0(r[9])||c[3]||'',ok0(r[8])||c[4]||'']};
+const ok0=v=>v&&!/^(-|N\/?A|0)$/.test(v)?v:'';
 // [clave, etiqueta, opciones|'date'|null, condición, obligatorio, admite guion, valor por defecto]
 const CKX=[['destino','Destino',['CAJAMARCA','LIMA','AREQUIPA'],F=>F.destino],['proveedor','Proveedor',null,F=>F.proveedor,0,0,()=>ckM()[4]||''],['anio','Año',null,F=>F.anio,0,0,()=>ckM()[3]||''],
   ['anti',T=>/BANDEJA/.test(T.al)?'Bandeja antiderrame':'Kit antiderrame',SNNA,F=>F.anti_si||F.anti_no,1],['mepi','Prueba de funcionamiento',SN,F=>F.mepi_si||F.mepi_no,1],
