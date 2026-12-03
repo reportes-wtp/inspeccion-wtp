@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.17.8 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.17.9 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -455,12 +455,13 @@ $('ckf').innerHTML='<option value="">— Sin checklist —</option>'+Object.keys
 $('ckf').addEventListener('change',()=>{ckv={_f:$('ckf').value,_a:false};ckRender()});
 $('ckst').addEventListener('change',ckSum);
 // ---------- plantilla oficial (PDF del Excel aprobado) ----------
-const CKC='insp-ck1';
-async function ckTpl(t){const u='ck/'+t+'.pdf';
-  try{const c=await caches.open(CKC);let r=await c.match(u);if(!r){r=await fetch(u);if(!r.ok)throw 0;await c.put(u,r.clone())}return await r.arrayBuffer()}
+const CKC='insp-ck2',CKQ='?v=2';
+if(window.caches)caches.keys().then(k=>k.filter(x=>x.startsWith('insp-ck')&&x!==CKC).forEach(x=>caches.delete(x))).catch(()=>{});
+async function ckTpl(t){const u='ck/'+t+'.pdf'+CKQ;
+  try{const c=await caches.open(CKC);let r=await c.match(u);if(!r){r=await fetch(u,{cache:'reload'});if(!r.ok)throw 0;await c.put(u,r.clone())}return await r.arrayBuffer()}
   catch(e){try{const r=await fetch(u);if(r.ok)return await r.arrayBuffer()}catch(_){}throw new Error('No se pudo cargar el formato oficial. Conéctate a internet una vez para descargarlo.')}}
 async function ckPrefetch(){if(!navigator.onLine||!window.caches)return;const ts=[...new Set([$('ckf').value,...Object.values(CK_MAP)].filter(Boolean).map(f=>CKT[f]&&CKT[f].t).filter(Boolean))];
-  for(const t of ts){try{const c=await caches.open(CKC);if(!(await c.match('ck/'+t+'.pdf'))){const r=await fetch('ck/'+t+'.pdf');if(r.ok)await c.put('ck/'+t+'.pdf',r)}}catch(e){}await new Promise(r=>setTimeout(r,300))}}
+  for(const t of ts){try{const c=await caches.open(CKC);const u='ck/'+t+'.pdf'+CKQ;if(!(await c.match(u))){const r=await fetch(u,{cache:'reload'});if(r.ok)await c.put(u,r)}}catch(e){}await new Promise(r=>setTimeout(r,300))}}
 async function ckMerge(jsBuf){
   if(!window.PDFLib)throw new Error('No cargó el generador del formato oficial. Revisa tu conexión y recarga la página.');
   const T=ckT(),{PDFDocument,StandardFonts}=PDFLib,F=T.F,r=master.find(x=>x[1]===U($('bien').value))||[];
