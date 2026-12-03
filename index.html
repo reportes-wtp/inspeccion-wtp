@@ -95,7 +95,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .iz .zf{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.iz .zf .pick{min-height:44px}.zt{position:relative;width:64px;height:64px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}.zt img{width:100%;height:100%;object-fit:cover}.zt b{position:absolute;left:3px;top:2px;background:#000a;color:#fff;font-size:11px;padding:0 4px;border-radius:4px}.zt button{position:absolute;right:2px;top:2px;width:22px;height:22px;border:0;border-radius:50%;background:#000b;color:#fff;font-size:12px;padding:0;cursor:pointer}
 .iz .n{grid-column:1/-1;font-weight:700;font-size:13px;color:var(--mut,#6b7a80)}
 @media(max-width:560px){.iz{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.iz .c{grid-column:1/2}.iz .e{grid-column:1/-1}}
-@media(max-width:560px){.ft{grid-template-columns:minmax(0,1fr) 90px}.ft .c{grid-column:1/2}}
+
+.ft.ft2{grid-template-columns:minmax(0,1fr) 80px 44px}.fgh{font-size:15px;margin:14px 0 8px;color:var(--ink)}
+@media(max-width:560px){.ft{grid-template-columns:minmax(0,1fr) 90px}.ft .c{grid-column:1/2}.ft.ft2{grid-template-columns:minmax(0,1fr) 70px 44px}}
 .ver{font-size:12px;line-height:1.5;color:#fff;opacity:.7;margin-top:6px;letter-spacing:.02em}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
 .dlg.on{display:flex}
@@ -123,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.17.5 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.17.6 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -266,18 +268,16 @@ const isIngreso=()=>/INGRESO/.test(trabajoVal());
 const fEst=x=>x.e||'FALTANTE';
 const isDesmov=()=>/DESMOVILIZ/.test(trabajoVal());
 const fOK=()=>isIngreso()?'RECIBIDO':isDesmov()?'LLEVA':'';
-const F_COMUNES=['EXTINTOR','BOTIQUÍN','KIT ANTIDERRAME','CONOS','CUÑAS','TRIÁNGULO DE SEGURIDAD','LLANTA DE REPUESTO','GATA','LLAVE DE RUEDAS','CINTURÓN DE SEGURIDAD','ALARMA DE RETROCESO','CIRCULINA','RADIO','MANUAL DE OPERACIÓN','LLAVES DEL EQUIPO','ESLINGAS','GRILLETES'];
+const F_COMUNES_OFF=['EXTINTOR','BOTIQUÍN','KIT ANTIDERRAME','CONOS','CUÑAS','TRIÁNGULO DE SEGURIDAD','LLANTA DE REPUESTO','GATA','LLAVE DE RUEDAS','CINTURÓN DE SEGURIDAD','ALARMA DE RETROCESO','CIRCULINA','RADIO','MANUAL DE OPERACIÓN','LLAVES DEL EQUIPO','ESLINGAS','GRILLETES'];
 const combTxt=()=>$('comb').value?'NIVEL DE COMBUSTIBLE: '+($('comb').value.startsWith('N/A')?'N/A':$('comb').value)+'.':'';
 const fLine=x=>'- '+U(x.d)+(x.c?' ('+x.c+')':'')+(U(x.m)?' – '+U(x.m):'');
 function faltSecs(){const f=falt.filter(x=>U(x.d));
-  if(isDesmov()){const r=f.filter(x=>fEst(x)==='LLEVA'),m=f.filter(x=>fEst(x)!=='LLEVA');return [r.length?['ACCESORIOS / PIEZAS CON LOS QUE SE DESMOVILIZA:',r.map(fLine)]:null,m.length?['PIEZAS / ACCESORIOS DE SEGURIDAD FALTANTES:',m.map(fLine)]:null].filter(Boolean)}
-  if(!isIngreso())return f.length?[['PIEZAS / ACCESORIOS DE SEGURIDAD FALTANTES:',f.map(fLine)]]:[];
+  if(isDesmov()){const r=f.filter(x=>fEst(x)==='LLEVA'),m=f.filter(x=>fEst(x)!=='LLEVA');return [r.length?['ACCESORIOS / PIEZAS CON LOS QUE SE DESMOVILIZA:',r.map(fLine)]:null,m.length?['ACCESORIOS / PIEZAS FALTANTES:',m.map(fLine)]:null].filter(Boolean)}
+  if(!isIngreso())return f.length?[['ACCESORIOS / PIEZAS FALTANTES:',f.map(fLine)]]:[];
   const r=f.filter(x=>fEst(x)==='RECIBIDO'),m=f.filter(x=>fEst(x)!=='RECIBIDO');return [r.length?['ACCESORIOS DE SEGURIDAD RECIBIDOS EN OBRA:',r.map(fLine)]:null,m.length?['ACCESORIOS DE SEGURIDAD FALTANTES:',m.map(fLine)]:null].filter(Boolean)}
-function faltUI(){const ing=isIngreso(),dm=isDesmov();$('fH').textContent=ing?'Accesorios de seguridad – verificación de ingreso':dm?'Accesorios / piezas con los que se desmoviliza':'Piezas / accesorios de seguridad faltantes';$('addFalt').textContent=ing||dm?'+ Agregar accesorio':'+ Agregar faltante';
-  $('fHint').textContent=ing?'Registra cada accesorio que llega con el equipo (RECIBIDO) y los que no llegaron según la guía (FALTANTE).':dm?'Registra lo que se lleva el equipo (LLEVA): accesorios de seguridad y piezas propias del equipo. Si algo no está, márcalo como FALTANTE. Toca un accesorio común para agregarlo rápido.':'Piezas o accesorios que no se encontraron o que no llegaron como indica la guía del proveedor.';
-  let ch=$('fChips');if(!ch){ch=document.createElement('div');ch.id='fChips';ch.className='row';ch.style.cssText='gap:6px;flex-wrap:wrap;margin:8px 0';$('faltl').before(ch);
-    ch.addEventListener('click',e=>{const b=e.target.closest('[data-fc]');if(!b)return;const d=b.dataset.fc;if(falt.some(x=>U(x.d)===d))return;falt.push({d,c:'1',m:'',e:fOK()||'FALTANTE'});renderFalt();saveDraft()})}
-  ch.hidden=!(ing||dm);ch.innerHTML=F_COMUNES.map(x=>'<button type="button" class="btn" data-fc="'+esc(x)+'" style="min-height:34px;padding:4px 10px;font-size:13px">+ '+esc(x)+'</button>').join('');
+function faltUI(){const ing=isIngreso(),dm=isDesmov();$('fH').textContent=ing?'Accesorios de seguridad – verificación de ingreso':'Accesorios / piezas';
+  $('addFalt').hidden=!ing;$('addFalt').textContent='+ Agregar accesorio';
+  $('fHint').textContent=ing?'Registra cada accesorio que llega con el equipo (RECIBIDO) y los que no llegaron según la guía (FALTANTE).':dm?'Registra uno por uno lo que se lleva el equipo y lo que falta.':'Registra uno por uno los accesorios o piezas que faltan.';
   renderFalt()}
 const isIzEq=n=>/GRUA|PLUMA DE IZAJE/.test(SA(n));
 const SA=x=>String(x||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -347,6 +347,9 @@ function renderObs(){
   $('obsl').innerHTML=obs.length?obs.map((o,i)=>'<div class="it"><span class="num">'+(i+1)+'</span><textarea data-o="'+i+'" aria-label="Observación '+(i+1)+'" placeholder="Ej.: FUGA LEVE DE ACEITE EN CILINDRO DE LEVANTE">'+esc(o)+'</textarea><button class="btn x" type="button" data-ox="'+i+'" aria-label="Quitar observación">✕</button></div>').join(''):'<p class="hint" style="margin:0 0 10px">Sin observaciones. Si no hay, en el PDF sale "SIN OBSERVACIONES".</p>';
 }
 function renderFalt(){
+  if(!isIngreso()){const row=(f,i)=>'<div class="ft ft2"><div><label>Accesorio / pieza</label><input type="text" data-f="'+i+'.d" value="'+esc(f.d)+'" placeholder="EXTINTOR, LLAVE DE RUEDA…"></div><div><label>Cant.</label><input type="number" min="0" step="any" inputmode="decimal" data-f="'+i+'.c" value="'+esc(f.c)+'"></div><button class="btn x" type="button" data-fx="'+i+'" aria-label="Quitar">✕</button></div>';
+    const grp=(e,tit)=>'<h3 class="fgh">'+tit+'</h3>'+falt.map((f,i)=>[f,i]).filter(([f])=>(fEst(f)==='LLEVA'?'LLEVA':'FALTANTE')===e).map(([f,i])=>row(f,i)).join('')+'<button class="btn" type="button" data-fadd="'+e+'">+ Agregar</button>';
+    $('faltl').innerHTML=(isDesmov()?grp('LLEVA','Accesorios / piezas con los que se desmoviliza'):'')+grp('FALTANTE','Accesorios / piezas faltantes');return}
   const ok=fOK(),ing=!!ok;
   $('faltl').innerHTML=falt.map((f,i)=>'<div class="ft">'+(ing?'<div class="e"><label>Estado</label><select data-f="'+i+'.e">'+[ok,'FALTANTE'].map(x=>'<option'+(fEst(f)===x?' selected':'')+'>'+x+'</option>').join('')+'</select></div>':'')+'<div><label>Pieza / accesorio</label><input type="text" data-f="'+i+'.d" value="'+esc(f.d)+'" placeholder="EXTINTOR, LLAVE DE RUEDA…"></div>'+
    '<div><label>Cant.</label><input type="number" min="0" step="any" inputmode="decimal" data-f="'+i+'.c" value="'+esc(f.c)+'"></div>'+
@@ -390,6 +393,7 @@ const trabTxt=()=>trabs.map(U).filter(Boolean).join('\n');
 $('addObs').onclick=()=>{obs.push('');renderObs();saveDraft();const t=$('obsl').querySelectorAll('textarea');t[t.length-1].focus()};
 $('addFalt').onclick=()=>{falt.push({d:'',c:'1',m:'',e:fOK()||'FALTANTE'});renderFalt();saveDraft();const l=$('faltl').lastElementChild;l&&l.querySelector('input').focus()};
 document.querySelector('main').addEventListener('click',e=>{
+  const fa=e.target.closest('[data-fadd]');if(fa){falt.push({d:'',c:'1',m:'',e:fa.dataset.fadd});renderFalt();saveDraft();const ins=$('faltl').querySelectorAll('[data-fadd="'+fa.dataset.fadd+'"]')[0].previousElementSibling;ins&&ins.querySelector&&ins.querySelector('input')&&ins.querySelector('input').focus();return}
   const a=e.target.closest('[data-ox]'),b=e.target.closest('[data-fx]'),c=e.target.closest('[data-tx]'),z=e.target.closest('[data-zx]');
   if(z){const q=iz[+z.dataset.zx];photos.filter(p=>q&&p.z===q.u).forEach(p=>URL.revokeObjectURL(p.url));photos=photos.filter(p=>!(q&&p.z===q.u));iz.splice(+z.dataset.zx,1);sortPhotos();renderIz();render();saveDraft()}
   const zp=e.target.closest('[data-zp]');if(zp){const id=+zp.dataset.zp;const p=photos.find(x=>x.id===id);if(p)URL.revokeObjectURL(p.url);photos=photos.filter(x=>x.id!==id);renderIz();render()}
@@ -742,9 +746,9 @@ function otPage(doc,v){
     needAnnex=false;
     if(f.length){
       const cw=W/2-10,c2=cw/2-3,lo=wrapList(doc,o,cw,FS);let rows=[];
-      FSEC.forEach(([hh,L],k)=>{if(k)rows.push({});wrapList(doc,[hh],cw,FS).forEach(t=>rows.push({h:t}));const n=Math.ceil(L.length/2),la=wrapList(doc,L.slice(0,n),c2,FS),lb=wrapList(doc,L.slice(n),c2,FS);for(let i=0;i<Math.max(la.length,lb.length);i++)rows.push({a:la[i],b:lb[i]})});
+      FSEC.forEach(([hh,L],k)=>{if(k)rows.push({});wrapList(doc,[hh],cw,FS).forEach(t=>rows.push({h:t}));doc.setFont('tah','normal');let f2=FS;doc.setFontSize(f2);while(f2>6&&L.some(t=>doc.getTextWidth(t)>c2)){f2-=0.25;doc.setFontSize(f2)}const n=Math.ceil(L.length/2);for(let i=0;i<n;i++)rows.push({a:L[i],b:L[i+n],f:f2})});
       if(lo.length<=avail&&rows.length<=avail){drawLines(doc,lo,X0+3,y+pad,FS);doc.setFontSize(FS);rows.forEach((r,i)=>{const yy=y+pad+FS+i*FS*1.25;
-          if(r.h){doc.setFont('tah','bold');doc.text(r.h,X0+W/2+5,yy)}else{doc.setFont('tah','normal');if(r.a)doc.text(r.a,X0+W/2+5,yy);if(r.b)doc.text(r.b,X0+W/2+5+cw/2+3,yy)}});
+          if(r.h){doc.setFont('tah','bold');doc.text(r.h,X0+W/2+5,yy)}else{doc.setFont('tah','normal');doc.setFontSize(r.f||FS);if(r.a)doc.text(doc.splitTextToSize(r.a,c2)[0],X0+W/2+5,yy);if(r.b)doc.text(doc.splitTextToSize(r.b,c2)[0],X0+W/2+5+cw/2+3,yy);doc.setFontSize(FS)}});
         doc.setLineWidth(0.3);doc.line(X0+W/2,y+3,X0+W/2,y+h-3)}else needAnnex=true;
     }else{const lo=wrapList(doc,o,W-8,FS);if(lo.length<=avail)drawLines(doc,lo,X0+3,y+pad,FS);else needAnnex=true}
     if(needAnnex){drawLines(doc,wrapList(doc,o,W-8,FS).slice(0,avail-2),X0+3,y+pad,FS);T('… VER ANEXO DE OBSERVACIONES (HOJA SIGUIENTE)',X0+3,y+h-pad-2,{b:1})}
