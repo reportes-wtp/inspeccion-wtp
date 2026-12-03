@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.17.9 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.18.0 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -455,7 +455,7 @@ $('ckf').innerHTML='<option value="">— Sin checklist —</option>'+Object.keys
 $('ckf').addEventListener('change',()=>{ckv={_f:$('ckf').value,_a:false};ckRender()});
 $('ckst').addEventListener('change',ckSum);
 // ---------- plantilla oficial (PDF del Excel aprobado) ----------
-const CKC='insp-ck2',CKQ='?v=2';
+const CKC='insp-ck3',CKQ='?v=3';
 if(window.caches)caches.keys().then(k=>k.filter(x=>x.startsWith('insp-ck')&&x!==CKC).forEach(x=>caches.delete(x))).catch(()=>{});
 async function ckTpl(t){const u='ck/'+t+'.pdf'+CKQ;
   try{const c=await caches.open(CKC);let r=await c.match(u);if(!r){r=await fetch(u,{cache:'reload'});if(!r.ok)throw 0;await c.put(u,r.clone())}return await r.arrayBuffer()}
@@ -493,8 +493,7 @@ async function ckMerge(jsBuf){
   const sn=(k,a,b)=>{const v=xv(k);if(v==='SI')X(a);else if(v==='NO'||v==='NO APLICA')X(b)};sn('anti',F.anti_si,F.anti_no);sn('mepi',F.mepi_si,F.mepi_no);
   TX(F.prueba,xv('prueba'),{b:1});X($('ckst').value==='RECHAZADO'?F.rech:F.aprob);
   ['cert','revtec','pcirc','seguro','certg','pcarga'].forEach(k=>{const v=ckv['x_'+k];TX(F[k],v==='-'?'-':v?fdate(v):'')});TX(F.tel,xv('tel'),{b:1});TX(F.gps,xv('gps'),{b:1});TX(F.hump,xv('hump'),{b:1});TX(F.tmp,xv('tmp'),{b:1});TX(F.hpmp,xv('hpmp'),{b:1});
-  if(T.rl&&F.resp){const pg=pages[F.resp[0]],H=pg.getHeight();pg.drawLine({start:{x:T.rl[0],y:H-T.rl[2]},end:{x:Math.max(T.rl[1],T.rl[0]+260),y:H-T.rl[2]},thickness:0.6})}
-  TX(F.resp,U(trabs.find(x=>U(x))||''),{b:1,l:1,w:255});
+  TX(F.resp,U(trabs.find(x=>U(x))||''),{l:1,w:T.rl&&F.resp?Math.max(T.rl[1]-F.resp[1],60):160});
   return await out.save();
 }
 function loadDraft(){let d={};try{d=JSON.parse(store.get('draft')||'{}')}catch(e){}
