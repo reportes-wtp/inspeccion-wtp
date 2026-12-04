@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.18.1 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.18.2 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -510,7 +510,8 @@ function saveDraft(){const d={id:otId,obs,falt,iz,trabs,ckv};for(const k of F)d[
 function hist(){try{return JSON.parse(store.get('hist')||'{}')}catch(e){return{}}}
 function fillLists(){const h=hist();$('l_trab').innerHTML=(h.trab||[]).map(v=>'<option value="'+esc(v)+'">').join('')}
 function remember(){const h=hist();let l=h.trab||[];trabs.map(U).filter(Boolean).forEach(v=>{l=[v,...l.filter(x=>x!==v)]});h.trab=l.slice(0,40);store.set('hist',JSON.stringify(h));fillLists()}
-function fname(){const b=clean(U($('bien').value)),t=clean(trabajoVal()).replace(/\s+/g,'_');return ([b,t].filter(Boolean).join('_')||'INSPECCION')+'.pdf'}
+const TCORTO=t=>{const k=TIPO_DE(t||'');return k==='DESMOVILIZACION'?'DESMOV':k||clean(t||'').replace(/^INSPECCION\s+DE\s+/,'')};
+function fname(){const b=clean(U($('bien').value)),t=clean(TCORTO(trabajoVal())).replace(/\s+/g,'_');return ([b,t].filter(Boolean).join('_')||'INSPECCION')+'.pdf'}
 function upd(){
   $('fn').textContent=fname();$('cnt').textContent=photos.length+' / '+MAX;
   $('gen').disabled=busy;$('clr').disabled=busy||!photos.length;
@@ -794,7 +795,7 @@ function record(v,nf,name){
   const fi=$('fini').value,ff=$('ffin').value||fi;
   const dur=hrs(fi&&v.hini?fi+'T'+v.hini:'',ff&&v.hfin?ff+'T'+v.hfin:'');
   const tr=v.trab.split('\n').filter(x=>x.trim());
-  const BASE=clean([v.bien,(v.trabajo||'').replace(/\s+/g,'_'),fdate(fi).replace(/\//g,'-')].filter(Boolean).join('_'))+'_'+(/^INS-\d{8}-\d{6}$/.test(otId)?otId.slice(13,17):otId.slice(-4));
+  const BASE=clean([v.bien,TCORTO(v.trabajo).replace(/\s+/g,'_'),fdate(fi).replace(/\//g,'-')].filter(Boolean).join('_'))+'_'+(/^INS-\d{8}-\d{6}$/.test(otId)?otId.slice(13,17):otId.slice(-4));
   const RUTA=rutaFecha(fi);
   const o0=0;const o=obs.map(U).filter(Boolean),f=falt.filter(x=>U(x.d)&&(!fOK()||fEst(x)!==fOK())).map(x=>({pieza:U(x.d),cantidad:x.c,comentario:U(x.m)})),rec=fOK()?falt.filter(x=>U(x.d)&&fEst(x)===fOK()):[];
   return{id:otId,registro:new Date().toISOString(),trabajo:v.trabajo,estado:v.estado,equipo:v.equipo,bien:v.bien,tipo:v.tipo,frente:v.frente,ubicacion:v.ubic,horometro:v.horo,unidad:v.unidad,
