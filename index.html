@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.26 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.27 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -777,6 +777,8 @@ function tahBox(doc,t,x,y,w,h,fs){
   for(;;){doc.setFontSize(f);ls=doc.splitTextToSize(t||'',w);if(ls.length*f*1.2<=h||f<=5.5)break;f-=0.5}
   const lh=f*1.2,th=ls.length*lh;let yy=y+(h-th)/2+f*0.85;ls.forEach(l=>{doc.text(l,x,yy);yy+=lh});
 }
+// hora final mínima = inicio + 1 h (si está vacía o quedó por debajo)
+$('hini').addEventListener('change',()=>{const hi=$('hini').value;if(!hi)return;const fi=$('fini').value,ff=$('ffin').value||fi;if(ff&&fi&&ff>fi)return;const[h,m]=hi.split(':').map(Number),t=h*60+m+60;if(t>=1440)return;const min=String(Math.floor(t/60)).padStart(2,'0')+':'+(t%60?'30':'00'),hf=$('hfin').value;if(!hf||hf<min){$('hfin').value=min;$('hfin').dispatchEvent(new Event('change',{bubbles:true}))}});
 function check(){
   if($('trabsel').value==='_'&&!$('trabajo').value.trim()){$('trabajo').classList.add('bad');$('trabajo').focus();msg('Escribe el trabajo realizado.',true);return false}
   const need=[['bien','el N° de bien'],['fini','la fecha de inicio']];
@@ -785,7 +787,9 @@ function check(){
    const dt=(d,h)=>d?new Date(d+'T'+(h||'00:00')):null,a=dt(fi,hi),b=dt(ff,hf),bad=(id,t)=>{$(id).classList.add('bad');$(id).scrollIntoView({behavior:'smooth',block:'center'});msg(t,true);return false};
    if(a&&a>now)return bad(hi&&fi===today()?'hini':'fini','La fecha/hora de inicio no puede ser posterior a la hora actual ('+now.toTimeString().slice(0,5)+').');
    if(b&&b>now)return bad(hf&&ff===today()?'hfin':'ffin','La fecha/hora de término no puede ser posterior a la hora actual ('+now.toTimeString().slice(0,5)+').');
-   if(a&&b&&hi&&hf&&b<a)return bad('hfin','La hora final no puede ser anterior a la hora inicial.');
+   if(!hi)return bad('hini','Falta la hora de inicio.');if(!hf)return bad('hfin','Falta la hora final.');
+   if(a&&b&&b<a)return bad('hfin','La hora final no puede ser anterior a la hora inicial.');
+   if(a&&b&&b-a<36e5)return bad('hfin','La inspección dura como mínimo 1 hora. Revisa la hora final.');
    if(fi&&ff&&ff<fi)return bad('ffin','La fecha de término no puede ser anterior a la de inicio.');}
   if(!$('comb').value){$('comb').classList.add('bad');$('comb').scrollIntoView({behavior:'smooth',block:'center'});msg('Elige el nivel de combustible (o N/A si el equipo no tiene tanque).',true);return false}
   if(isIzaje()&&$('equipo').value&&!isIzEq($('equipo').value)){$('bien').classList.add('bad');$('bien').scrollIntoView({behavior:'smooth',block:'center'});msg('Para inspección de elementos de izaje elige una grúa, camión grúa o pluma de izaje.',true);return false}
