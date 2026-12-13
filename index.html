@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.24 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.25 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -808,9 +808,16 @@ async function send(data){try{const r=await fetch(SHEET_URL,{method:'POST',body:
 function pend(){try{return JSON.parse(store.get('queue')||'[]')}catch(e){return[]}}
 function queue(rec){const q=pend().filter(x=>x.id!==rec.id);q.push(rec);store.set('queue',JSON.stringify(q))}
 let flushing=false;
+// PDFs pendientes (se guardan aparte porque pesan mucho para localStorage)
+const PDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((res,rej)=>{try{const q=indexedDB.open('insp_pdf',1);q.onupgradeneeded=()=>q.result.createObjectStore('p',{keyPath:'k'});q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)}catch(e){rej(e)}})},
+  async put(o){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').put(o);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})},
+  async get(k){const db=await this.open();return new Promise((res)=>{const q=db.transaction('p').objectStore('p').get(k);q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})},
+  async del(k){const db=await this.open();return new Promise((res)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').delete(k);tx.oncomplete=res;tx.onerror=res})}};
 async function flush(){
   if(flushing||!navigator.onLine)return;const q=pend();if(!q.length)return;flushing=true;
-  const left=[];for(const r of q){if(!(await send(r)))left.push(r)}
+  const left=[];for(const r of q){let pb=null;try{pb=await PDB.get(r.id)}catch(e){}
+    const pdf=pb&&pb.blob?await b64(pb.blob):'';
+    if(await send(pdf?{...r,pdf}:r)){if(pb)await PDB.del(r.id).catch(()=>{})}else left.push(r)}
   store.set('queue',JSON.stringify(left));flushing=false;
   if(q.length>left.length)msg('✓ '+(q.length-left.length)+' registro(s) pendiente(s) guardado(s) en la base.'+(left.length?' Faltan '+left.length+'.':''));
 }
@@ -927,8 +934,9 @@ $('gen').onclick=async()=>{
     msg(base+' · Guardando en la base…');
     const rec=record(v,photos.length,name);const pF=photos.length?encolarFotos(rec,photos.slice()):null;let pdf='';
     if(blob.size<25*1048576)pdf=await b64(blob);
+    else msg(base+' · ⚠ El PDF pesa más de 25 MB y no se puede subir solo: súbelo a mano a la carpeta de OneDrive.',true);
     const ok=await send({...rec,pdf});
-    if(!ok)queue(rec);else store.set('queue',JSON.stringify(pend().filter(x=>x.id!==rec.id)));
+    if(!ok){queue(rec);if(pdf){try{await PDB.put({k:rec.id,blob})}catch(e){}}}else store.set('queue',JSON.stringify(pend().filter(x=>x.id!==rec.id)));
     msg(base+(ok?' · ✓ Guardado en la base':' · Sin conexión: se guardará cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')'),!ok||!!bad);
     if(pF)await pF;
   }catch(e){msg('No se pudo generar el PDF: '+(e&&e.message||e),true)}
