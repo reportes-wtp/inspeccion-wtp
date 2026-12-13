@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.23 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.24 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -215,6 +215,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       <div class="full"><label for="sup">Responsable</label><select id="sup">
         <option value="ENRIQUE CORTES">ENRIQUE CORTES – SUPERINTENDENTE DE MANTENIMIENTO</option>
         <option value="JUAN CAMPOS">JUAN CAMPOS – SUPERVISOR GENERAL DE MANTENIMIENTO</option>
+        <option value="YONY URBANO">YONY URBANO – SUPERVISOR GENERAL DE MANTENIMIENTO</option>
         <option value="JAVIER FRY">JAVIER FRY – GERENTE DE EQUIPOS</option>
         <option value="WILLIAM MONTESINOS">WILLIAM MONTESINOS – SUBGERENTE DE EQUIPOS</option></select></div>
       <div class="full"><label for="mat">Materiales usados</label><textarea id="mat" style="min-height:60px"></textarea></div>
@@ -290,7 +291,7 @@ function izMarcaUI(){const k=izKind(),L={CG:'Camión',GT:'Grúa',OT:'Equipo'}[k]
 const marcaTxt=()=>{const j=(a,b)=>[U($(a).value),U($(b).value)].filter(Boolean).join(' ');const c=j('cmar','cmod'),p=conPluma()?j('pmar','pmod'):'';return [c?izLab()+': '+c:'',p?'PLUMA: '+p:''].filter(Boolean).join('   ·   ')};
 const aplicarPlantilla=()=>{if(esPlantilla($('desc').value)){$('desc').value=tplFor($('equipo').value);saveDraft()}};
 const F=['comb','cmar','cmod','pmar','pmod','trabsel','trabajo','equipo','bien','horo','estado','frente','unidad','tipo','ubic','desc','fini','hini','ffin','hfin','sup','mat','eqest','ckf','ckest','ckst'];
-const CARGO={'ENRIQUE CORTES':'SUPERINTENDENTE DE MANTENIMIENTO','JUAN CAMPOS':'SUPERVISOR GENERAL DE MANTENIMIENTO','JAVIER FRY':'GERENTE DE EQUIPOS','WILLIAM MONTESINOS':'SUBGERENTE DE EQUIPOS'};
+const CARGO={'ENRIQUE CORTES':'SUPERINTENDENTE DE MANTENIMIENTO','JUAN CAMPOS':'SUPERVISOR GENERAL DE MANTENIMIENTO','YONY URBANO':'SUPERVISOR GENERAL DE MANTENIMIENTO','JAVIER FRY':'GERENTE DE EQUIPOS','WILLIAM MONTESINOS':'SUBGERENTE DE EQUIPOS'};
 const TIPO_DE=s=>/IZAJE/.test(s)?'IZAJE':/DESMOVILIZ/.test(s)?'DESMOVILIZACION':/INGRESO/.test(s)?'INGRESO':/MENSUAL/.test(s)?'MENSUAL':/TRIMESTRAL/.test(s)?'TRIMESTRAL':/DIARIA/.test(s)?'DIARIA':null;
 const $=id=>document.getElementById(id);
 let photos=[],uid=0,mode='cover',busy=false,lastPdf=null,otId='',obs=[],falt=[],iz=[],trabs=[''],master=MASTER_DEF;
