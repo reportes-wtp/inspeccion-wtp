@@ -1,4 +1,4 @@
-const C='insp-v65',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
+const C='insp-v66',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='insp-cfg'&&!x.startsWith('insp-ck')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -22,14 +22,16 @@ async function subirCola(){
   const lista=(await todas()).sort((a,b)=>a.k<b.k?-1:1),total=lista.length;
   if(!total){await avisar({tipo:'fotos',hechas:0,total:0,quedan:0,fin:true});return{quedan:0}}
   const lotes=[];lista.forEach(f=>{const l=lotes[lotes.length-1];if(l&&l.id===f.id&&l.items.length<5)l.items.push(f);else lotes.push({id:f.id,carpeta:f.carpeta,items:[f]})});
-  let idx=0,hechas=0,error=false;await avisar({tipo:'fotos',hechas,total,fin:false});
+  let idx=0,hechas=0,error=false,fallos=0;await avisar({tipo:'fotos',hechas,total,fin:false});
   async function w(){
     while(!error&&idx<lotes.length){const L=lotes[idx++];
       try{const fotos=[];for(const f of L.items)fotos.push({nombre:f.nombre,b64:await b64(f.blob)});
-        const r=await fetch(url,{method:'POST',body:JSON.stringify({accion:'fotos',id:L.id,carpeta:L.carpeta,primero:L.items.some(f=>f.n<=5),fotos})});
-        const j=await r.json();
-        if(j&&j.ok){for(const f of L.items)await borrar(f.k);hechas+=L.items.length;await avisar({tipo:'fotos',hechas,total,fin:false})}else error=true;
-      }catch(e){error=true}}
+        const ac=new AbortController(),to=setTimeout(()=>ac.abort(),100000);   // si el envío se cuelga, se corta a los 100 s y se sigue con el resto
+        let r;try{r=await fetch(url,{method:'POST',body:JSON.stringify({accion:'fotos',id:L.id,carpeta:L.carpeta,primero:L.items.some(f=>f.n<=5),fotos}),signal:ac.signal})}finally{clearTimeout(to)}
+        const j=r.status===504?{ok:true}:await r.json();
+        if(j&&j.ok){for(const f of L.items)await borrar(f.k);hechas+=L.items.length;await avisar({tipo:'fotos',hechas,total,fin:false})}else fallos++;
+      }catch(e){fallos++}
+      if(fallos>=3)error=true}
   }
   await Promise.all([w(),w(),w(),w()]);
   const quedan=(await todas()).length;await avisar({tipo:'fotos',hechas,total,quedan,fin:true});return{quedan};
