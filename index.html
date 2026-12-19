@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.34 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.35 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -839,12 +839,12 @@ const IDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((r
   async all(){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>rej(q.error)})},
   async del(k){const db=await this.open();return new Promise((res)=>{const tx=db.transaction('f','readwrite');tx.objectStore('f').delete(k);tx.oncomplete=res;tx.onerror=res})}};
 function syncMsg(t){const s=$('sync');s.hidden=!t;s.textContent=t||''}
-async function achicar(blob){try{if(!blob||blob.size<260000||typeof OffscreenCanvas==='undefined')return blob;const bm=await createImageBitmap(blob),s=Math.min(1,1280/Math.max(bm.width,bm.height)),c=new OffscreenCanvas(Math.round(bm.width*s),Math.round(bm.height*s));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();const b=await c.convertToBlob({type:'image/jpeg',quality:0.72});return b.size<blob.size?b:blob}catch(e){return blob}}
+async function achicar(blob){try{if(!blob||blob.size<140000||typeof OffscreenCanvas==='undefined')return blob;const bm=await createImageBitmap(blob),s=Math.min(1,1024/Math.max(bm.width,bm.height)),c=new OffscreenCanvas(Math.round(bm.width*s),Math.round(bm.height*s));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();const b=await c.convertToBlob({type:'image/jpeg',quality:0.68});return b.size<blob.size?b:blob}catch(e){return blob}}
 async function reducir(url){
-  const im=await loadImg(url),M=1280,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
+  const im=await loadImg(url),M=1024,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight));
   const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
-  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.72));c.width=c.height=0;return b;
+  const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.68));c.width=c.height=0;return b;
 }
 async function encolarFotos(rec,list){
   const carpeta=rec.carpeta;
