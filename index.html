@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.31 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.32 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -814,7 +814,8 @@ function record(v,nf,name){
     estado_equipo:v.eqest,n_fotos:nf,archivo:name,base:BASE,ruta:RUTA,carpeta:RUTA+'/'+BASE};
 }
 const b64=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]||'');f.onerror=()=>r('');f.readAsDataURL(blob)});
-async function send(data){try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(data)});const j=await r.json();return !!(j&&j.ok)}catch(e){return false}}
+// 504 = Power Automate tardó más de 2 min en responder, pero el flujo sigue y guarda: no se reenvía (evita filas y PDF duplicados)
+async function send(data){try{const r=await fetch(SHEET_URL,{method:'POST',body:JSON.stringify(data)});if(r.status===504)return true;const j=await r.json();return !!(j&&j.ok)}catch(e){return false}}
 function pend(){try{return JSON.parse(store.get('queue')||'[]')}catch(e){return[]}}
 function queue(rec){const q=pend().filter(x=>x.id!==rec.id);q.push(rec);store.set('queue',JSON.stringify(q))}
 let flushing=false;
