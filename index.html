@@ -125,7 +125,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   <h1>INSPECCIÓN DE EQUIPOS</h1>
   <p>Llena los datos, observaciones y faltantes, y agrega las fotos. Sale un solo PDF: checklist + OT + reporte fotográfico.</p>
   <div id="fpend" hidden style="position:sticky;top:0;z-index:50;background:#fff4d6;color:#7a4b00;border:1px solid #f0c36a;border-radius:8px;padding:6px 10px;margin:6px 0;font-weight:700;font-size:14px;text-align:center"></div>
-  <div class="ver">Inspección de Equipos · v1.35 · Bechtel · Yanacocha WTP</div>
+  <div class="ver">Inspección de Equipos · v1.36 · Bechtel · Yanacocha WTP</div>
 </header>
 <main>
   <section class="card">
@@ -826,6 +826,11 @@ const PDB={db:null,open(){return this.db?Promise.resolve(this.db):new Promise((r
   async del(k){const db=await this.open();return new Promise((res)=>{const tx=db.transaction('p','readwrite');tx.objectStore('p').delete(k);tx.oncomplete=res;tx.onerror=res})}};
 async function flush(){
   if(flushing||!navigator.onLine)return;const q=pend();if(!q.length)return;flushing=true;
+  if(('serviceWorker' in navigator)&&navigator.serviceWorker.controller){   // los que tienen PDF guardado los sube el SW
+    const left=[];for(const r of q){let pb=null;try{pb=await PDB.get(r.id)}catch(e){}
+      if(pb&&pb.blob){if(!pb.rec)await PDB.put({k:r.id,blob:pb.blob,rec:r}).catch(()=>{});left.push(r)}
+      else if(!(await send(r)))left.push(r)}
+    store.set('queue',JSON.stringify(left));flushing=false;subirFotos();return}
   const left=[];for(const r of q){let pb=null;try{pb=await PDB.get(r.id)}catch(e){}
     const pdf=pb&&pb.blob?await b64(pb.blob):'';
     if(await send(pdf?{...r,pdf}:r)){if(pb)await PDB.del(r.id).catch(()=>{})}else left.push(r)}
@@ -887,10 +892,14 @@ async function subirLocal(){
 let wl=null;
 async function wakeOn(){try{if('wakeLock' in navigator&&!wl&&document.visibilityState==='visible'){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
 function wakeOff(){try{if(wl)wl.release()}catch(e){}wl=null}
-function badge(n){const b=$('fpend');if(!b)return;b.hidden=!n;b.textContent=n?'📷 '+n+' foto'+(n>1?'s':'')+' pendiente'+(n>1?'s':'')+' de subir · no borres los datos de Chrome':''}
-async function contarFotos(){try{badge((await IDB.all()).length)}catch(e){}}
+let nPdf=0;
+function badge(n){const b=$('fpend');if(!b)return;const t=[];if(nPdf)t.push(nPdf+' PDF');if(n)t.push(n+' foto'+(n>1?'s':''));b.hidden=!t.length;b.textContent=t.length?'📷 '+t.join(' y ')+' pendiente'+(nPdf+n>1?'s':'')+' de subir · no cierres ni borres los datos de Chrome':''}
+async function contarPdf(){try{const db=await PDB.open();nPdf=await new Promise(r=>{const q=db.transaction('p').objectStore('p').count();q.onsuccess=()=>r(q.result||0);q.onerror=()=>r(0)})}catch(e){nPdf=0}return nPdf}
+async function contarFotos(){try{await contarPdf();badge((await IDB.all()).length)}catch(e){}}
 let reintento=null;
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};if(d.tipo!=='fotos')return;
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{const d=e.data||{};
+  if(d.tipo==='pdf'){if(d.ok){store.set('queue',JSON.stringify(pend().filter(x=>x.id!==d.id)));msg('✓ PDF guardado en OneDrive y en la base: '+(d.archivo||''))}else if(d.subiendo)syncMsg('📄 Subiendo PDF '+(d.archivo||'')+' a OneDrive…');contarFotos();return}
+  if(d.tipo!=='fotos')return;
   if(!d.fin){wakeOn();badge(d.total-d.hechas);syncMsg('📷 Subiendo fotos: '+d.hechas+' de '+d.total+'… puedes seguir llenando otra inspección');return}
   contarFotos();
   if(d.quedan>0){syncMsg('📷 '+d.quedan+' foto(s) pendiente(s). Se subirán solas cuando haya señal.');wakeOff();clearTimeout(reintento);reintento=setTimeout(subirFotos,60000)}
@@ -903,8 +912,8 @@ async function subirFotos(){
   const sw=('serviceWorker' in navigator)&&navigator.serviceWorker.controller;
   if(!sw)return subirLocal();
   let n=0;try{n=(await IDB.all()).length}catch(e){}
-  if(!n)return;
-  wakeOn();syncMsg('📷 Subiendo fotos: 0 de '+n+'…');
+  if(!n&&!nPdf)return;
+  wakeOn();syncMsg(nPdf?'📄 Subiendo PDF a OneDrive…':'📷 Subiendo fotos: 0 de '+n+'…');
   sw.postMessage({tipo:'subir',url:SHEET_URL});
   try{const reg=await navigator.serviceWorker.ready;if(reg.sync)await reg.sync.register('insp-fotos')}catch(e){}
 }
@@ -947,9 +956,14 @@ $('gen').onclick=async()=>{
     const rec=record(v,photos.length,name);const pF=photos.length?encolarFotos(rec,photos.slice()):null;let pdf='';
     if(blob.size<25*1048576)pdf=await b64(blob);
     else msg(base+' · ⚠ El PDF pesa más de 25 MB y no se puede subir solo: súbelo a mano a la carpeta de OneDrive.',true);
-    const ok=await send({...rec,pdf});
-    if(!ok){queue(rec);if(pdf){try{await PDB.put({k:rec.id,blob})}catch(e){}}}else store.set('queue',JSON.stringify(pend().filter(x=>x.id!==rec.id)));
-    msg(base+(ok?' · ✓ Guardado en la base':' · Sin conexión: se guardará cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')'),!ok||!!bad);
+    // el PDF se guarda primero en el celular; luego sube en segundo plano y se reintenta solo hasta que llegue
+    let enCel=false;try{await PDB.put({k:rec.id,blob,rec});enCel=true}catch(e){}
+    const swc=('serviceWorker' in navigator)&&navigator.serviceWorker.controller;
+    if(!(swc&&enCel))queue(rec);   // con el SW, la cola es el PDF guardado en el celular (no se duplica la fila)
+    if(swc&&enCel){msg(base+' · Subiendo el PDF a OneDrive en segundo plano… no cierres Chrome hasta que diga ✓',!!bad);subirFotos()}
+    else{const ok=await send({...rec,pdf});
+      if(ok){store.set('queue',JSON.stringify(pend().filter(x=>x.id!==rec.id)));PDB.del(rec.id).catch(()=>{})}
+      msg(base+(ok?' · ✓ Guardado en la base':' · Sin conexión: se guardará cuando haya señal ('+pend().length+' pendiente'+(pend().length>1?'s':'')+')'),!ok||!!bad)}
     if(pF)await pF;
   }catch(e){msg('No se pudo generar el PDF: '+(e&&e.message||e),true)}
   finally{busy=false;$('prog').style.display='none';bar.style.width='0';upd();contarFotos().then(()=>{if($('fpend').hidden)wakeOff()})}
