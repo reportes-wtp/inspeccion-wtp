@@ -1,4 +1,4 @@
-const C='insp-v66',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
+const C='insp-v67',F=['./','index.html','manifest.json','icon-192.png','icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F)));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!=='insp-cfg'&&!x.startsWith('insp-ck')).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
@@ -15,6 +15,8 @@ async function b64(blob){const u=new Uint8Array(await blob.arrayBuffer());let s=
 async function getUrl(){const r=await (await caches.open('insp-cfg')).match('/__url');return r?r.text():''}
 async function setUrl(u){if(u)await (await caches.open('insp-cfg')).put('/__url',new Response(u))}
 async function avisar(m){(await self.clients.matchAll({type:'window',includeUncontrolled:true})).forEach(c=>c.postMessage(m))}
+// fotos más livianas (1280 px) para que suban rápido aunque la señal de subida sea lenta
+async function achicar(blob){try{if(!blob||blob.size<260000||typeof OffscreenCanvas==='undefined')return blob;const bm=await createImageBitmap(blob),s=Math.min(1,1280/Math.max(bm.width,bm.height)),c=new OffscreenCanvas(Math.round(bm.width*s),Math.round(bm.height*s));c.getContext('2d').drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();const b=await c.convertToBlob({type:'image/jpeg',quality:0.72});return b.size<blob.size?b:blob}catch(e){return blob}}
 let corriendo=null;
 function subir(){if(!corriendo){const fn=()=>subirCola();corriendo=(self.navigator&&navigator.locks?navigator.locks.request('insp-fotos',fn):fn()).finally(()=>{corriendo=null})}return corriendo}
 async function subirCola(){
@@ -25,7 +27,7 @@ async function subirCola(){
   let idx=0,hechas=0,error=false,fallos=0;await avisar({tipo:'fotos',hechas,total,fin:false});
   async function w(){
     while(!error&&idx<lotes.length){const L=lotes[idx++];
-      try{const fotos=[];for(const f of L.items)fotos.push({nombre:f.nombre,b64:await b64(f.blob)});
+      try{const fotos=[];for(const f of L.items)fotos.push({nombre:f.nombre,b64:await b64(await achicar(f.blob))});
         const ac=new AbortController(),to=setTimeout(()=>ac.abort(),100000);   // si el envío se cuelga, se corta a los 100 s y se sigue con el resto
         let r;try{r=await fetch(url,{method:'POST',body:JSON.stringify({accion:'fotos',id:L.id,carpeta:L.carpeta,primero:L.items.some(f=>f.n<=5),fotos}),signal:ac.signal})}finally{clearTimeout(to)}
         const j=r.status===504?{ok:true}:await r.json();
